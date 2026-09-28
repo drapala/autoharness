@@ -47,6 +47,7 @@ from autoharness.hook import (  # noqa: E402
     on_skill_call,
     on_stop,
     promoter,
+    scope_guard,
 )
 from autoharness.lib import counters, layer  # noqa: E402
 
@@ -126,6 +127,9 @@ def dispatch(event, *, roots=None, reflect=None, consolidate=None):
     if not isinstance(event, dict):
         return {"ignored": True, "reason": "non-object hook input"}
     name = event.get("hook_event_name")
+    skip = scope_guard.skip_reason(event)
+    if skip:
+        return {"ignored": True, "reason": skip}
     roots = _roots(roots)
     proot = roots.get(layer.PROJECT)
     fire = reflect or _reflect
