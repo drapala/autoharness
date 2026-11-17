@@ -31,6 +31,7 @@ ponytail: one drain per project root is now serialized through lib.lock (see dra
 import errno
 import hashlib
 import json
+import re
 
 from autoharness import config
 from autoharness.lib import (
@@ -166,8 +167,48 @@ def _land(action, intent, body, level, name, root):
     ledger.append(level, name, _led(intent, evidence_ref), root)
 
 
+_FM_NAME = re.compile(r"\A(---\n(?:.*?\n)?)name:[ \t]*[^\n]*", re.DOTALL)
+
+
+def _suffixed_alias(name, roots):
+    """Returns name+SKILL_NAME_SUFFIX when only that suffixed skill is live, else name unchanged."""
+    suffix = config.SKILL_NAME_SUFFIX
+    if not suffix or not isinstance(name, str) or name.endswith(suffix):
+        return name
+    try:
+        if skill_store.find(name, roots) is None and skill_store.find(name + suffix, roots) is not None:
+            return name + suffix
+    except ValueError:
+        pass  # an ambiguous or unsafe name is rejected later, with the original name
+    return name
+
+
+def _with_suffix(intent, roots=None):
+    """Returns the intent with SKILL_NAME_SUFFIX applied.
+
+    A create gets the suffix on its name and on the body's frontmatter name. A modify or an
+    absorbed_into that names the skill without the suffix is pointed at the suffixed skill.
+    """
+    suffix = config.SKILL_NAME_SUFFIX
+    name = intent.get("name")
+    if intent.get("action") in _MODIFY:
+        out = {**intent, "name": _suffixed_alias(name, roots)}
+        if intent.get("absorbed_into"):
+            out["absorbed_into"] = _suffixed_alias(intent["absorbed_into"], roots)
+        return out if out != intent else intent
+    if intent.get("action") != "create" or not suffix or not isinstance(name, str) \
+            or name.endswith(suffix):
+        return intent
+    name = name + suffix
+    body = intent.get("body")
+    if isinstance(body, str):
+        body = _FM_NAME.sub(lambda m: f"{m.group(1)}name: {name}", body, count=1)
+    return {**intent, "name": name, "body": body}
+
+
 def promote(intent, *, roots=None, repo_name=None):
     roots = roots or {}
+    intent = _with_suffix(intent, roots)
     action = intent.get("action")
     name = intent.get("name")
     if action == "suggest":
