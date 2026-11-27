@@ -60,7 +60,7 @@ DIGEST_MAX_RECORD_CHARS = 200
 DIGEST_MAX_BYTES = 20_000
 
 # every skill this plugin creates ends with this suffix, so a reader can tell it from a hand-written one
-SKILL_NAME_SUFFIX = "-autoharness"
+SKILL_NAME_SUFFIX = os.environ.get("AUTOHARNESS_SKILL_NAME_SUFFIX", "-autoharness")
 STAGE_MAX_BODY_BYTES = 100_000  # ponytail: placeholder, SKILL.md body cap; for instant feedback on stage_skill args
 # altitude gate: SKILL.md body must read as a rule, not a transcript. A deterministic proxy for the
 # reflector (the only LLM in the loop) actually distilling — non-blank body lines (ex-frontmatter)
