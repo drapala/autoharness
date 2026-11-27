@@ -27,6 +27,7 @@ def _origin_url(cwd):
             ["git", "-C", str(cwd), "remote", "get-url", "origin"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
             timeout=3,
         )
     except (OSError, subprocess.SubprocessError):
